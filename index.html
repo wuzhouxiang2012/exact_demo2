@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<!--
+Experience Network Demo - Interactive Visualization
+
+Demonstrates experience-based networking vs traditional social networking:
+1. Network Comparison: User networks vs Experience networks with fake account detection
+2. Experience Verification: Rule-based and LLM-assisted link verification
+3. Union Find Algorithm: Visual demonstration of connected component formation
+
+Key Features:
+- D3.js force-directed visualizations
+- Interactive network manipulation
+- Real-time algorithm demonstrations
+- Mobile-responsive design
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experience Network vs User Network</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Experience Network vs User Network</h1>
+        <p>Interactive demonstration of two different network models</p>
+    </header>
+
+    <main>
+        <section class="intro">
+            <div class="intro-content">
+                <h2>Understanding Network Models</h2>
+                <p>Explore the fundamental differences between traditional user networks and the innovative experience network approach.</p>
+            </div>
+        </section>
+
+        <section class="comparison-container">
+            <div class="network-panel">
+                <div class="network-header">
+                    <h3>User Network</h3>
+                    <p>Traditional social connections</p>
+                </div>
+                <div class="network-canvas" id="user-network">
+                    <button id="reset-zoom-user" class="reset-zoom-btn">Reset Zoom</button>
+                    <button id="enlarge-user" class="enlarge-btn">⛶</button>
+                    <svg id="user-svg" width="100%" height="400"></svg>
+                </div>
+                <div class="network-info">
+                    <h4>Characteristics:</h4>
+                    <ul>
+                        <li>Direct user-to-user connections</li>
+                        <li>Single large connected network</li>
+                        <li>Connection reliability varies</li>
+                        <li>Difficult to verify authenticity</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="network-panel">
+                <div class="network-header">
+                    <h3>Experience Network</h3>
+                    <p>Connections through shared experiences</p>
+                </div>
+                <div class="network-canvas" id="experience-network">
+                    <button id="reset-zoom-experience" class="reset-zoom-btn">Reset Zoom</button>
+                    <button id="enlarge-experience" class="enlarge-btn">⛶</button>
+                    <div class="legend" id="experience-legend">
+                        <h4>Experience Types</h4>
+                        <div class="legend-items">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #4CAF50;"></div>
+                                <span>University A</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #2196F3;"></div>
+                                <span>University B</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #FF9800;"></div>
+                                <span>Company X</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #9C27B0;"></div>
+                                <span>Company Y</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #F44336;"></div>
+                                <span>Conference Z</span>
+                            </div>
+                        </div>
+                    </div>
+                    <svg id="experience-svg" width="100%" height="400"></svg>
+                </div>
+                <div class="network-info">
+                    <h4>Characteristics:</h4>
+                    <ul>
+                        <li>Users connect to their experiences</li>
+                        <li>Experiences connect when they share users</li>
+                        <li>Multiple isolated subnetworks by context</li>
+                        <li>Stronger connection validation</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal for enlarged network view -->
+        <div id="network-modal" class="modal">
+            <div class="modal-content">
+                <button id="close-modal" class="close-btn">&times;</button>
+                <div id="modal-header">
+                    <h3 id="modal-title"></h3>
+                </div>
+                <div id="modal-canvas">
+                    <div id="modal-legend" class="legend" style="display: none;">
+                        <h4>Experience Types</h4>
+                        <div class="legend-items">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #4CAF50;"></div>
+                                <span>University A</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #2196F3;"></div>
+                                <span>University B</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #FF9800;"></div>
+                                <span>Company X</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #9C27B0;"></div>
+                                <span>Company Y</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #F44336;"></div>
+                                <span>Conference Z</span>
+                            </div>
+                        </div>
+                    </div>
+                    <svg id="modal-svg" width="100%" height="600"></svg>
+                </div>
+            </div>
+        </div>
+
+        <section class="controls">
+            <div class="control-panel">
+                <h3>Interactive Controls</h3>
+                <div class="control-group">
+                    <label for="network-size">Network Size:</label>
+                    <input type="range" id="network-size" min="4" max="12" value="4">
+                    <span id="size-value">4</span>
+                </div>
+                <div class="control-group">
+                    <button id="add-fake-user" class="btn warning">Add Fake User</button>
+                    <button id="detect-fake" class="btn danger">Detect Fake Accounts</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="experience-verification">
+            <div class="demo-header">
+                <h3>Experience Link Verification</h3>
+                <p>Verify if two users' experiences can be linked using rule-based logic or LLM analysis</p>
+            </div>
+            
+            <div class="demo-content">
+                <div class="user-inputs">
+                    <div class="user-input-panel">
+                        <h4>User 1 Experience</h4>
+                        <div class="input-group">
+                            <label for="user1-org">Organization:</label>
+                            <input type="text" id="user1-org" placeholder="e.g., Stanford University" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user1-start">Start Date:</label>
+                            <input type="date" id="user1-start" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user1-end">End Date:</label>
+                            <input type="date" id="user1-end" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user1-role">Role/Position:</label>
+                            <input type="text" id="user1-role" placeholder="e.g., Computer Science Student" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user1-details">Additional Details (for LLM):</label>
+                            <textarea id="user1-details" placeholder="Any additional context about this experience..." rows="3"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="user-input-panel">
+                        <h4>User 2 Experience</h4>
+                        <div class="input-group">
+                            <label for="user2-org">Organization:</label>
+                            <input type="text" id="user2-org" placeholder="e.g., Stanford University" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user2-start">Start Date:</label>
+                            <input type="date" id="user2-start" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user2-end">End Date:</label>
+                            <input type="date" id="user2-end" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user2-role">Role/Position:</label>
+                            <input type="text" id="user2-role" placeholder="e.g., Physics Student" />
+                        </div>
+                        <div class="input-group">
+                            <label for="user2-details">Additional Details (for LLM):</label>
+                            <textarea id="user2-details" placeholder="Any additional context about this experience..." rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="demo-controls">
+                    <button id="load-sample" class="btn secondary">Load Sample Data</button>
+                    <button id="verify-rule-based" class="btn primary">Verify with Rules</button>
+                    <button id="generate-llm-prompt" class="btn primary">Generate LLM Prompt</button>
+                    <button id="clear-form" class="btn secondary">Clear Form</button>
+                </div>
+                
+                <div id="verification-result" class="verification-result" style="display: none;">
+                    <h4>Verification Result</h4>
+                    <div id="result-content"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="union-find-demo">
+            <div class="demo-header">
+                <h3>Union Find Algorithm: Building Experience Networks</h3>
+                <p>Visualize how isolated experiences are connected to form large networks</p>
+            </div>
+            
+            <div class="demo-content">
+                <div class="algorithm-explanation">
+                    <h4>Union Find Algorithm Visualization</h4>
+                    <p>This demo shows how the Union Find algorithm efficiently builds connected components from a static graph. 
+                    Starting with 30 isolated nodes and 45 predefined connections, watch how the algorithm discovers and merges components. 
+                    <strong>Each node's confidence score equals its component size</strong> - larger connected components indicate higher confidence.</p>
+                </div>
+
+                <div class="union-find-controls">
+                    <div class="control-group">
+                        <button id="reset-union-find" class="btn secondary">Reset Demo</button>
+                        <button id="add-random-experiences" class="btn primary">Generate Graph (30 nodes, 32 links)</button>
+                        <button id="show-final-networks" class="btn danger">Show Final Networks</button>
+                    </div>
+                    
+                    <div class="algorithm-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Total Nodes:</span>
+                            <span id="total-experiences" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Connected Components:</span>
+                            <span id="connected-components" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Links Found:</span>
+                            <span id="links-found" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Largest Network (Max Confidence):</span>
+                            <span id="largest-network" class="stat-value">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="union-find-visualization">
+                    <div class="visualization-header">
+                        <h4>Network Component Visualization</h4>
+                    </div>
+                    
+                    <div id="union-find-canvas" class="union-find-canvas">
+                        <svg id="union-find-svg" width="100%" height="600"></svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="explanation">
+            <div class="explanation-content">
+                <h3>Key Differences Explained</h3>
+                <div class="explanation-grid">
+                    <div class="explanation-item">
+                        <h4>Connection Reliability</h4>
+                        <p>Experience networks provide more reliable connections as they're based on verifiable shared experiences rather than arbitrary social connections.</p>
+                    </div>
+                    <div class="explanation-item">
+                        <h4>Network Structure</h4>
+                        <p>Experience networks naturally form isolated subnetworks based on shared contexts, while user networks tend to form large connected components.</p>
+                    </div>
+                    <div class="explanation-item">
+                        <h4>Fake Account Detection</h4>
+                        <p>Experience networks make it harder for fake accounts to integrate, as they need to create believable experience connections.</p>
+                    </div>
+                    <div class="explanation-item">
+                        <h4>Privacy Protection</h4>
+                        <p>Users share experiences rather than personal information, maintaining privacy while establishing credibility.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Based on the research paper: "Exact App: An Experience Network" by Zhouxiang Wu</p>
+    </footer>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "experience-network-demo",
+  "version": "1.0.0",
+  "description": "Interactive demonstration of experience-based networking using Union Find algorithm and D3.js visualizations",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "serve": "python3 -m http.server 8080",
+    "dev": "python3 -m http.server 8080"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "keywords": [
+    "union-find",
+    "algorithm",
+    "experience-network",
+    "d3js",
+    "visualization",
+    "network-analysis",
+    "demo"
+  ],
+  "author": "Experience Network Demo",
+  "license": "MIT"
+}
